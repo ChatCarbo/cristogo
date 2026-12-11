@@ -34,7 +34,17 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           cd android
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ./gradlew --no-daemon assembleRelease; else ./gradlew --no-daemon assembleDebug; fi
+          task=assembleDebug
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then task=assembleRelease; fi
+          set +e
+          ./gradlew --no-daemon "$task" 2>&1 | tee ../build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # Résumé des erreurs en annotation, lisible sans ouvrir les journaux.
+            msg=$(grep -E "^e: |^w: .*error|What went wrong|error:|Error:|Caused by|> " ../build.log | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Échec de la compilation Android::$msg"
+          fi
+          exit $status
       - uses: actions/upload-artifact@v4
         with:
           name: apk

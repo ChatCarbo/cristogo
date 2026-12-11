@@ -67,9 +67,9 @@ android {
     }
 
     sourceSets.named("main") {
-        jniLibs.srcDir(jniLibsDir)
+        jniLibs.srcDir(jniLibsDir.get().asFile)
         kotlin.directories += uniffiDir.get().asFile.path
-        assets.srcDir(dataAssetsDir)
+        assets.srcDir(dataAssetsDir.get().asFile)
     }
 
     androidResources {

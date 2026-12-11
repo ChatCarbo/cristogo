@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/cristogo-raptor", "crates/cristogo-builder"]
+members = ["crates/cristogo-raptor", "crates/cristogo-builder", "crates/cristogo-core", "crates/cristogo-ffi"]
 
 [workspace.package]
 version = "0.1.0"
@@ -18,5 +18,4 @@ inherits = "release"
 opt-level = "z"
 lto = "fat"
 codegen-units = 1
-panic = "abort"
 strip = true

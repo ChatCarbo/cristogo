@@ -227,6 +227,15 @@ impl<'a> Timetable<'a> {
         if last(self.route_times_idx) != self.arrivals.len() {
             return Err(E("route_times_idx"));
         }
+        Ok(())
+    }
+
+    /// Vérification complète des indices (parcourt tout le fichier). La lecture
+    /// ne fait que des contrôles de taille, en temps constant ; un indice faux
+    /// provoquerait au pire une panique, jamais une lecture hors du fichier.
+    /// Le constructeur de paquets appelle cette vérification avant publication.
+    pub fn validate_indices(&self) -> Result<(), FormatError> {
+        use FormatError::Inconsistent as E;
         let n_stops = self.header.n_stops;
         if self.route_stops.iter().any(|&s| s >= n_stops) {
             return Err(E("route_stops hors bornes"));

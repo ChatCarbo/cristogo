@@ -1,0 +1,17 @@
+[package]
+name = "cristogo-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+cristogo-raptor = { version = "0.1.0", path = "../cristogo-raptor" }
+memmap2 = "0.9.12"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+chrono = "0.4.46"
+cristogo-builder = { path = "../cristogo-builder" }
+tempfile = "3.27.0"

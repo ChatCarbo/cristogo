@@ -66,8 +66,8 @@ impl Avoid {
                 a.routes.set(r);
             }
         }
-        for s in 0..tt.n_stops() {
-            if stations.contains(&tt.stop_station[s]) {
+        for (s, station) in tt.stop_station.iter().enumerate() {
+            if stations.contains(station) {
                 a.stops.set(s);
             }
         }

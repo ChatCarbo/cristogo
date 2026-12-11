@@ -12,7 +12,7 @@ val dataAssetsDir = layout.buildDirectory.dir("generated/cristogoData")
 
 android {
     namespace = "io.github.chatcarbo.cristogo"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.chatcarbo.cristogo"

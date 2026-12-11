@@ -7,7 +7,7 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Installe les paquets de données embarqués dans l'APK (assets/data/*.zst)
+ * Installe les paquets de données embarqués dans l'APK (fichiers .zst du dossier assets/data)
  * dans le stockage interne, décompressés, puis ouvre le cœur Rust.
  * Les fichiers ne sont réécrits que si le manifeste a changé.
  */

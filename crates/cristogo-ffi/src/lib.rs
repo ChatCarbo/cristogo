@@ -10,6 +10,7 @@ use std::sync::Arc;
 uniffi::setup_scaffolding!();
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
+#[uniffi(flat_error)]
 pub enum CristoError {
     #[error("{message}")]
     Failure { message: String },

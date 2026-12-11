@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Couleurs du logo -->
+    <color name="cristogo_navy">#1E3A66</color>
+    <color name="cristogo_teal">#13897E</color>
+    <color name="cristogo_orange">#E9A23B</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>

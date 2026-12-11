@@ -4,8 +4,8 @@
 //! cristogo-builder --gtfs IDFM-gtfs.zip --out out/ [--start 2026-12-14] [--days 14]
 //! ```
 //!
-//! Produit dans `out/` : `network.sqlite`, `timetable-base.bin`,
-//! `timetable-full.bin`, leurs versions compressées `.zst`, `manifest.json`
+//! Produit dans `out/` : `network.sqlite`, `timetable.bin` (tous les modes,
+//! tous les bus), leurs versions compressées `.zst`, `manifest.json`
 //! et `rapport.md` (mesures de l'étape 1).
 
 use anyhow::Result;

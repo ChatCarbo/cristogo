@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="Logo CristoGo" width="160"></p>
+
 # CristoGo
 
 Application Android gratuite, rapide et sobre pour se déplacer sur tout le réseau
@@ -5,14 +7,14 @@ Navigo (Île-de-France, zones 1 à 5, Transilien compris). Itinéraires calculé
 ligne ou composés à la main, avec des lignes, modes et gares à éviter. Aucune
 statistique, aucune collecte, aucun service Google.
 
-> Projet en cours de développement : étape 1 (construction des paquets de données).
+> Projet en cours de développement : étape 2 (calcul d'itinéraire RAPTOR).
 
 ## Organisation
 
 ```
 Cargo.toml                 workspace Rust
 crates/
-  cristogo-raptor/         format du paquet horaires (+ RAPTOR à l'étape 2), sans I/O
+  cristogo-raptor/         format du paquet horaires et algorithme RAPTOR, sans I/O
   cristogo-builder/        CLI : GTFS IDFM -> paquets de données
 .github/workflows/         tests Rust, construction des données
 ```
@@ -29,27 +31,42 @@ curl -L -o IDFM-gtfs.zip https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip
 cargo run --release -p cristogo-builder -- --gtfs IDFM-gtfs.zip --out out
 ```
 
-Le dossier `out/` contient :
+Le dossier `out/` contient (tailles du 11/12/2026 : 1,5 Mo + 7,9 Mo compressés) :
 
 | Fichier | Contenu |
 |---|---|
 | `network.sqlite` | lignes, gares (regroupées), recherche FTS5 sans accents, tracés |
-| `timetable-base.bin` | horaires métro, RER, Transilien, tram, câble, bus parisiens |
-| `timetable-full.bin` | tous les horaires, bus de banlieue compris |
+| `timetable.bin` | tous les horaires : métro, RER, Transilien, TER, tram, câble et tous les bus |
 | `*.zst` | versions compressées, publiées pour l'app |
 | `manifest.json` | version, jours couverts, tailles et empreintes SHA-256 |
-| `rapport.md` | mesures : tailles, lignes ferrées, gares hors forfait Navigo, TER, bus de base |
+| `rapport.md` | mesures : tailles, lignes ferrées, gares hors forfait Navigo, TER, temps de calcul |
 
 Options : `--start AAAA-MM-JJ` (premier jour, aujourd'hui par défaut), `--days 14`.
 
 Sur GitHub, le workflow **Données** (onglet Actions, « Run workflow ») fait la même
 chose et affiche le rapport dans le résumé de l'exécution.
 
+## Calcul d'itinéraire
+
+`cristogo-raptor` implémente RAPTOR : il donne en une passe les trajets les plus
+rapides pour 0, 1, 2… correspondances, avec des lignes, modes et gares à éviter,
+et les courses de la veille qui circulent après minuit.
+
+```sh
+# temps de calcul sur un vrai paquet (médiane, 95e centile)
+cargo run --release -p cristogo-raptor --example mesure -- out/timetable.bin
+# mesures criterion sur un réseau synthétique
+cargo bench -p cristogo-raptor
+```
+
 ## Tests
 
 ```sh
 cargo test --workspace
 ```
+
+Le test `croise` compare RAPTOR à une recherche exhaustive sur 1 000 trajets
+tirés au hasard dans des réseaux aléatoires.
 
 ## Licence et données
 

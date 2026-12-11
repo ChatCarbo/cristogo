@@ -47,45 +47,34 @@ fn rail(rer_name: &str, sn_up: &str, agency_name: &str) -> Option<Mode> {
     }
 }
 
-/// Contour grossier de Paris intra-muros (portes du boulevard périphérique),
-/// en (lat, lon), dans le sens horaire depuis la porte de Saint-Cloud.
-/// Sert à choisir les bus du paquet de base : une erreur de quelques
-/// centaines de mètres ne change que le paquet d'une poignée de lignes.
-const PARIS: [(f64, f64); 16] = [
-    (48.8380, 2.2570), // Saint-Cloud
-    (48.8480, 2.2580), // Auteuil
-    (48.8710, 2.2750), // Dauphine
-    (48.8780, 2.2820), // Maillot
-    (48.8940, 2.3130), // Clichy
-    (48.8980, 2.3300), // Saint-Ouen
-    (48.8980, 2.3590), // La Chapelle
-    (48.8970, 2.3860), // La Villette
-    (48.8880, 2.3920), // Pantin
-    (48.8640, 2.4090), // Bagnolet
-    (48.8530, 2.4100), // Montreuil
-    (48.8470, 2.4100), // Vincennes
-    (48.8350, 2.4050), // Dorée
-    (48.8190, 2.3600), // Italie
-    (48.8230, 2.3250), // Orléans
-    (48.8320, 2.2870), // Versailles
-];
-
-pub fn in_paris(lat: f64, lon: f64) -> bool {
-    point_in_polygon(lat, lon, &PARIS)
+/// Nom d'une ligne de RER ou de Transilien (sert à repérer les bus de remplacement).
+pub fn is_rail_name(short_name: &str) -> bool {
+    let n = short_name.trim().to_uppercase();
+    RER.contains(&n.as_str()) || TRANSILIEN.contains(&n.as_str())
 }
 
-fn point_in_polygon(lat: f64, lon: f64, poly: &[(f64, f64)]) -> bool {
-    let mut inside = false;
-    let mut j = poly.len() - 1;
-    for i in 0..poly.len() {
-        let (yi, xi) = poly[i];
-        let (yj, xj) = poly[j];
-        if (yi > lat) != (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi {
-            inside = !inside;
-        }
-        j = i;
-    }
-    inside
+/// Gares hors forfait Navigo que le GTFS dote pourtant d'une zone tarifaire :
+/// branche Château-Thierry de la ligne P, au-delà de Nanteuil-Saâcy (Aisne).
+const FORCED_OUT_OF_NAVIGO: [&str; 3] = [
+    "Château-Thierry",
+    "Nogent-l'Artaud - Charly",
+    "Chézy-sur-Marne",
+];
+
+pub fn is_forced_out_of_navigo(station_name: &str) -> bool {
+    let key = |s: &str| -> String {
+        s.chars()
+            .filter(|c| c.is_alphanumeric())
+            .flat_map(char::to_lowercase)
+            .map(|c| match c {
+                'é' | 'è' | 'ê' => 'e',
+                'â' | 'à' => 'a',
+                c => c,
+            })
+            .collect()
+    };
+    let k = key(station_name);
+    FORCED_OUT_OF_NAVIGO.iter().any(|n| key(n) == k)
 }
 
 /// Une zone tarifaire Navigo (1 à 5) est-elle renseignée ?
@@ -125,11 +114,18 @@ mod tests {
     }
 
     #[test]
-    fn paris() {
-        assert!(in_paris(48.8584, 2.3470)); // Châtelet
-        assert!(in_paris(48.8867, 2.3431)); // Montmartre
-        assert!(!in_paris(48.8924, 2.2360)); // La Défense
-        assert!(!in_paris(48.9362, 2.3574)); // Saint-Denis
-        assert!(!in_paris(48.8049, 2.1204)); // Versailles
+    fn hors_navigo_force() {
+        assert!(is_forced_out_of_navigo("Château-Thierry"));
+        assert!(is_forced_out_of_navigo("Chateau Thierry"));
+        assert!(is_forced_out_of_navigo("Nogent-l’Artaud - Charly"));
+        assert!(!is_forced_out_of_navigo("Nanteuil - Saâcy"));
+    }
+
+    #[test]
+    fn bus_de_remplacement() {
+        assert!(is_rail_name("A"));
+        assert!(is_rail_name("p"));
+        assert!(!is_rail_name("38"));
+        assert!(!is_rail_name("N01"));
     }
 }

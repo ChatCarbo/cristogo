@@ -20,6 +20,10 @@ jobs:
         run: curl -fsSL --retry 3 -o IDFM-gtfs.zip https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip
       - name: Construire les paquets
         run: cargo run --release -p cristogo-builder -- --gtfs IDFM-gtfs.zip --out out --days ${{ inputs.days }}
+      - name: Mesurer le calcul d'itinéraire
+        run: |
+          echo >> out/rapport.md
+          cargo run --release -p cristogo-raptor --example mesure -- out/timetable.bin 1000 >> out/rapport.md
       - name: Rapport
         run: cat out/rapport.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

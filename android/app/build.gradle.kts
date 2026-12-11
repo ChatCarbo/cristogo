@@ -12,7 +12,12 @@ val dataAssetsDir = layout.buildDirectory.dir("generated/cristogoData")
 
 android {
     namespace = "io.github.chatcarbo.cristogo"
-    compileSdk = 37
+    // Compose 2026.12 exige l'API 37.1 au moins.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.chatcarbo.cristogo"

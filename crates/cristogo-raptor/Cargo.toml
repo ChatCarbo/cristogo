@@ -8,3 +8,10 @@ repository.workspace = true
 [dependencies]
 bytemuck = { version = "1.25.2", features = ["derive", "min_const_generics"] }
 thiserror = "2.0.21"
+
+[dev-dependencies]
+criterion = "0.8.2"
+
+[[bench]]
+name = "raptor"
+harness = false

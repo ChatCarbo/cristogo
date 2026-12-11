@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="Logo CristoGo" width="160"></p>
+
 # CristoGo
 
 Application Android gratuite, rapide et sobre pour se déplacer sur tout le réseau
@@ -5,14 +7,14 @@ Navigo (Île-de-France, zones 1 à 5, Transilien compris). Itinéraires calculé
 ligne ou composés à la main, avec des lignes, modes et gares à éviter. Aucune
 statistique, aucune collecte, aucun service Google.
 
-> Projet en cours de développement : étape 1 (construction des paquets de données).
+> Projet en cours de développement : étape 2 (calcul d'itinéraire RAPTOR).
 
 ## Organisation
 
 ```
 Cargo.toml                 workspace Rust
 crates/
-  cristogo-raptor/         format du paquet horaires (+ RAPTOR à l'étape 2), sans I/O
+  cristogo-raptor/         format du paquet horaires et algorithme RAPTOR, sans I/O
   cristogo-builder/        CLI : GTFS IDFM -> paquets de données
 .github/workflows/         tests Rust, construction des données
 ```
@@ -45,11 +47,27 @@ Options : `--start AAAA-MM-JJ` (premier jour, aujourd'hui par défaut), `--days 
 Sur GitHub, le workflow **Données** (onglet Actions, « Run workflow ») fait la même
 chose et affiche le rapport dans le résumé de l'exécution.
 
+## Calcul d'itinéraire
+
+`cristogo-raptor` implémente RAPTOR : il donne en une passe les trajets les plus
+rapides pour 0, 1, 2… correspondances, avec des lignes, modes et gares à éviter,
+et les courses de la veille qui circulent après minuit.
+
+```sh
+# temps de calcul sur un vrai paquet (médiane, 95e centile)
+cargo run --release -p cristogo-raptor --example mesure -- out/timetable-base.bin
+# mesures criterion sur un réseau synthétique
+cargo bench -p cristogo-raptor
+```
+
 ## Tests
 
 ```sh
 cargo test --workspace
 ```
+
+Le test `croise` compare RAPTOR à une recherche exhaustive sur 1 000 trajets
+tirés au hasard dans des réseaux aléatoires.
 
 ## Licence et données
 

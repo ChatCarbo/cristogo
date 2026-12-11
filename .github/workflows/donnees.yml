@@ -1,0 +1,31 @@
+# Construit les paquets de données à partir du GTFS IDFM et publie le rapport de mesures.
+# Pour l'instant lancé à la main (onglet Actions > Données > Run workflow) ;
+# la publication hebdomadaire en GitHub Release viendra à l'étape 7.
+name: Données
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Nombre de jours de service"
+        default: "14"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Télécharger le GTFS IDFM
+        run: curl -fsSL --retry 3 -o IDFM-gtfs.zip https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip
+      - name: Construire les paquets
+        run: cargo run --release -p cristogo-builder -- --gtfs IDFM-gtfs.zip --out out --days ${{ inputs.days }}
+      - name: Rapport
+        run: cat out/rapport.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquets-donnees
+          path: |
+            out/*.zst
+            out/manifest.json
+            out/rapport.md

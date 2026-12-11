@@ -1,0 +1,11 @@
+route_id,service_id,trip_id
+M1,SEM,m1_a
+M1,WE,m1_a_we
+M1,SEM,m1_b
+RERA,SEM,ra_slow
+RERA,SEM,ra_fast
+TRP,SEM,p_1
+B38,SEM,b38_1
+B9999,SEM,b9999_1
+RERA,OLD,ra_old
+BATEAU,SEM,v1

@@ -86,7 +86,7 @@ android {
 
 // ---- Cœur Rust ---------------------------------------------------------------
 
-val cargoNdk by tasks.registering(Exec::class) {
+val cargoNdk = tasks.register<Exec>("cargoNdk") {
     description = "Compile cristogo-ffi pour Android avec cargo-ndk"
     workingDir = repoRoot
     val args = mutableListOf("cargo", "ndk")
@@ -98,7 +98,7 @@ val cargoNdk by tasks.registering(Exec::class) {
     outputs.dir(jniLibsDir)
 }
 
-val uniffiBindings by tasks.registering(Exec::class) {
+val uniffiBindings = tasks.register<Exec>("uniffiBindings") {
     description = "Génère les liaisons Kotlin UniFFI"
     workingDir = repoRoot
     // Bibliothèque de l'hôte, avec ses symboles : la version Android est dépouillée.
@@ -114,7 +114,7 @@ val uniffiBindings by tasks.registering(Exec::class) {
 
 // ---- Paquets de données ------------------------------------------------------
 
-val copyData by tasks.registering(Copy::class) {
+val copyData = tasks.register<Copy>("copyData") {
     description = "Embarque les paquets de données compressés (cristogo-builder)"
     from(dataDir) {
         include("network.sqlite.zst", "timetable.bin.zst", "manifest.json")

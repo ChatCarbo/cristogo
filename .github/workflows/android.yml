@@ -41,7 +41,7 @@ jobs:
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             # Résumé des erreurs en annotation, lisible sans ouvrir les journaux.
-            msg=$(grep -E "^e: |^w: .*error|What went wrong|error:|Error:|Caused by|> " ../build.log | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            msg=$( (grep -E "^e: |error:" ../build.log | head -40; grep -A15 "What went wrong" ../build.log | head -50) | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Échec de la compilation Android::$msg"
           fi
           exit $status

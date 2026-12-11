@@ -1,7 +1,7 @@
 //! Mesure du temps de calcul sur un vrai paquet horaires.
 //!
 //! ```text
-//! cargo run --release -p cristogo-raptor --example mesure -- out/timetable-base.bin [requêtes]
+//! cargo run --release -p cristogo-raptor --example mesure -- out/timetable.bin [requêtes]
 //! ```
 //!
 //! Tire des couples d'arrêts au hasard (graine fixe), entre 6 h et 21 h sur les

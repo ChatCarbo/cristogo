@@ -58,25 +58,19 @@ pub fn render(g: &Gtfs, m: &Model, w: Window, files: &[FileInfo], elapsed: Durat
         );
     }
 
-    let _ = writeln!(s, "\n## Paquets horaires\n");
-    let _ = writeln!(s, "| | Base | Complet |\n|---|---|---|");
-    type Count = fn(&cristogo_raptor::TimetableData) -> usize;
-    let rows: [(&str, Count); 5] = [
-        ("Arrêts", |t| t.stop_station.len()),
-        ("Routes (motifs sans dépassement)", |t| t.route_line.len()),
-        ("Courses", |t| t.trip_calendar.len()),
-        ("Horaires", |t| t.arrivals.len()),
-        ("Correspondances", |t| t.transfers.len()),
-    ];
-    for (label, f) in rows {
-        let _ = writeln!(s, "| {label} | {} | {} |", f(&m.base), f(&m.full));
+    let t = &m.timetable;
+    let _ = writeln!(s, "\n## Paquet horaires\n");
+    let _ = writeln!(s, "| | Nombre |\n|---|---|");
+    for (label, n) in [
+        ("Arrêts", t.stop_station.len()),
+        ("Routes (motifs sans dépassement)", t.route_line.len()),
+        ("Courses", t.trip_calendar.len()),
+        ("Horaires", t.arrivals.len()),
+        ("Correspondances", t.transfers.len()),
+        ("Calendriers distincts", t.calendars.len()),
+    ] {
+        let _ = writeln!(s, "| {label} | {n} |");
     }
-    let _ = writeln!(
-        s,
-        "| Calendriers distincts | {} | {} |",
-        m.base.calendars.len(),
-        m.full.calendars.len()
-    );
     let _ = writeln!(
         s,
         "\nCourses identiques fusionnées : {}. Heures interpolées : {}. Correspondances transfers.txt gardées : {}, ajoutées dans une même gare : {}.",
@@ -87,15 +81,10 @@ pub fn render(g: &Gtfs, m: &Model, w: Window, files: &[FileInfo], elapsed: Durat
     );
 
     let _ = writeln!(s, "\n## Lignes par mode\n");
-    let _ = writeln!(s, "| Mode | Lignes | Dont paquet de base |\n|---|---|---|");
+    let _ = writeln!(s, "| Mode | Lignes |\n|---|---|");
     for mode in Mode::ALL {
         let all = m.lines.iter().filter(|l| l.mode == mode).count();
-        let base = m
-            .lines
-            .iter()
-            .filter(|l| l.mode == mode && l.in_base)
-            .count();
-        let _ = writeln!(s, "| {} | {all} | {base} |", mode.label());
+        let _ = writeln!(s, "| {} | {all} |", mode.label());
     }
 
     let _ = writeln!(
@@ -138,25 +127,20 @@ pub fn render(g: &Gtfs, m: &Model, w: Window, files: &[FileInfo], elapsed: Durat
     }
 
     let _ = writeln!(s, "\n## Gares\n");
-    let _ = writeln!(
-        s,
-        "{} gares après regroupement (dont {} dans le paquet de base).",
-        m.stations.len(),
-        m.stations.iter().filter(|st| st.in_base).count()
-    );
+    let _ = writeln!(s, "{} gares après regroupement.", m.stations.len());
 
-    let mut bus: Vec<_> = m
+    let mut repl: Vec<_> = m
         .lines
         .iter()
-        .filter(|l| l.mode == Mode::Bus && l.in_base)
+        .filter(|l| l.replacement)
         .map(|l| l.short_name.as_str())
         .collect();
-    bus.sort_unstable();
+    repl.sort_unstable();
     let _ = writeln!(
         s,
-        "\n## Bus du paquet de base ({})\n\n{}",
-        bus.len(),
-        bus.join(", ")
+        "\n## Bus de remplacement ({})\n\n{}",
+        repl.len(),
+        repl.join(", ")
     );
     s
 }

@@ -30,10 +30,8 @@ fn fichiers_produits() {
     for f in [
         "network.sqlite",
         "network.sqlite.zst",
-        "timetable-base.bin",
-        "timetable-base.bin.zst",
-        "timetable-full.bin",
-        "timetable-full.bin.zst",
+        "timetable.bin",
+        "timetable.bin.zst",
         "manifest.json",
         "rapport.md",
     ] {
@@ -42,22 +40,30 @@ fn fichiers_produits() {
     let manifest: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(dir.path().join("manifest.json")).unwrap())
             .unwrap();
-    assert_eq!(manifest["files"].as_array().unwrap().len(), 3);
+    assert_eq!(manifest["files"].as_array().unwrap().len(), 2);
     assert_eq!(manifest["service_start"], "2026-12-14");
 }
 
 #[test]
 fn lignes_et_paquets() {
     let (_, m) = build();
-    let line = |sn: &str| m.lines.iter().find(|l| l.short_name == sn).unwrap();
+    let line = |sn: &str| {
+        m.lines
+            .iter()
+            .find(|l| l.short_name == sn && !l.replacement)
+            .unwrap()
+    };
     assert_eq!(line("1").mode, Mode::Metro);
     assert_eq!(line("A").mode, Mode::Rer);
     assert_eq!(line("P").mode, Mode::Transilien);
-    assert!(line("38").in_base, "bus parisien dans le paquet de base");
-    assert!(
-        !line("9999").in_base,
-        "bus de banlieue hors du paquet de base"
-    );
+    assert_eq!(line("38").mode, Mode::Bus);
+    assert!(!line("38").replacement);
+    let bus_a = m
+        .lines
+        .iter()
+        .find(|l| l.short_name == "A" && l.mode == Mode::Bus)
+        .unwrap();
+    assert!(bus_a.replacement, "bus de remplacement du RER A");
     assert!(
         m.lines.iter().all(|l| l.short_name != "V1"),
         "type de ligne non pris en charge ignoré"
@@ -77,24 +83,34 @@ fn gares_regroupees_et_hors_navigo() {
         1,
         "Châtelet métro et RER forment une seule gare"
     );
-    assert_eq!(chatelet[0].lines.len(), 2);
+    assert_eq!(
+        chatelet[0].lines.len(),
+        3,
+        "métro 1, RER A et bus de remplacement"
+    );
     let gare = |n: &str| m.stations.iter().find(|s| s.name == n).unwrap();
-    assert!(!gare("Château-Thierry").navigo);
+    assert!(
+        !gare("Château-Thierry").navigo,
+        "forcée hors forfait malgré sa zone 5"
+    );
     assert!(gare("Meaux").navigo);
     assert!(gare("Gare de l'Est").navigo);
     assert!(
         gare("Versailles Château").navigo,
         "un arrêt de bus n'est jamais marqué hors forfait"
     );
-    assert!(!gare("Versailles Château").in_base);
 }
 
 #[test]
 fn paquet_horaires() {
     let (dir, m) = build();
-    let bytes = load(&dir, "timetable-full.bin");
+    let bytes = load(&dir, "timetable.bin");
     let tt = Timetable::from_bytes(bytes.as_bytes()).unwrap();
-    let rer_a = m.lines.iter().position(|l| l.short_name == "A").unwrap() as u32;
+    let rer_a = m
+        .lines
+        .iter()
+        .position(|l| l.short_name == "A" && l.mode == Mode::Rer)
+        .unwrap() as u32;
     let metro = m.lines.iter().position(|l| l.short_name == "1").unwrap() as u32;
 
     // La course rapide double la lente : deux routes distinctes pour le RER A.
@@ -140,10 +156,9 @@ fn paquet_horaires() {
     let t = tt.transfers_from(chat_m);
     assert!(t.iter().any(|t| t.minutes == 5));
 
-    // Le paquet de base n'a pas le bus 9999.
-    let base_bytes = load(&dir, "timetable-base.bin");
-    let base = Timetable::from_bytes(base_bytes.as_bytes()).unwrap();
-    assert_eq!(base.n_routes() + 1, tt.n_routes());
+    // Tous les bus sont dans le paquet, banlieue comprise.
+    let bus = m.lines.iter().position(|l| l.short_name == "9999").unwrap() as u32;
+    assert!((0..tt.n_routes()).any(|r| tt.route_line[r] == bus));
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! Transformation du GTFS en modèle CristoGo : lignes, gares regroupées,
-//! paquets horaires (base et complet).
+//! paquet horaires unique (tous les modes, tous les bus).
 
-use crate::classify::{in_paris, is_navigo_zone, mode_of};
+use crate::classify::{is_forced_out_of_navigo, is_navigo_zone, is_rail_name, mode_of};
 use crate::gtfs::{Gtfs, StopTime};
 use chrono::NaiveDate;
 use cristogo_raptor::format::{MAX_DAYS, StopRoute, Transfer};
@@ -15,12 +15,6 @@ pub const DETOUR: f64 = 1.3;
 /// Deux zones d'arrêt de même nom à moins de cette distance forment une seule gare.
 pub const MERGE_RADIUS_M: f64 = 400.0;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Package {
-    Base,
-    Full,
-}
-
 #[derive(Debug, Clone)]
 pub struct Line {
     pub gtfs_route: u32,
@@ -30,7 +24,8 @@ pub struct Line {
     pub mode: Mode,
     pub color: u32,
     pub text_color: u32,
-    pub in_base: bool,
+    /// Bus de remplacement d'un train (nommé comme une ligne de RER ou de Transilien).
+    pub replacement: bool,
     pub agency: String,
 }
 
@@ -41,7 +36,6 @@ pub struct Station {
     pub lat: f64,
     pub lon: f64,
     pub navigo: bool,
-    pub in_base: bool,
     pub lines: Vec<u32>,
 }
 
@@ -57,8 +51,7 @@ pub struct Model {
     pub lines: Vec<Line>,
     pub stations: Vec<Station>,
     pub patterns: Vec<Pattern>,
-    pub base: TimetableData,
-    pub full: TimetableData,
+    pub timetable: TimetableData,
     pub stats: Stats,
 }
 
@@ -144,7 +137,7 @@ pub fn build(g: &Gtfs, window: Window) -> Model {
                     mode,
                     color: r.color,
                     text_color: r.text_color,
-                    in_base: mode != Mode::Bus,
+                    replacement: mode == Mode::Bus && is_rail_name(&r.short_name),
                     agency,
                 });
             }
@@ -256,7 +249,6 @@ pub fn build(g: &Gtfs, window: Window) -> Model {
                 lat: st.lat,
                 lon: st.lon,
                 navigo: false,
-                in_base: false,
                 lines: Vec::new(),
             });
             let i = stations.len() as u32 - 1;
@@ -271,18 +263,11 @@ pub fn build(g: &Gtfs, window: Window) -> Model {
         }
     }
 
-    // 5. Lignes desservies par chaque gare ; bus parisiens dans le paquet de base.
+    // 5. Lignes desservies par chaque gare.
     let mut station_lines: Vec<Vec<u32>> = vec![Vec::new(); stations.len()];
     for t in &trips {
         for &s in &t.stops {
             station_lines[stop_station[s as usize] as usize].push(t.line);
-        }
-        let l = &mut lines[t.line as usize];
-        if l.mode == Mode::Bus && !l.in_base {
-            l.in_base = t.stops.iter().any(|&s| {
-                let st = &g.stops[s as usize];
-                in_paris(st.lat, st.lon)
-            });
         }
     }
     for (i, mut ls) in station_lines.into_iter().enumerate() {
@@ -311,8 +296,8 @@ pub fn build(g: &Gtfs, window: Window) -> Model {
             .iter()
             .all(|&l| matches!(lines[l as usize].mode, Mode::Transilien | Mode::Ter));
         // Si le jeu ne renseigne aucune zone, on ne peut rien conclure : tout reste « Navigo ».
-        st.navigo = !any_zone || !train_only || station_zone[i];
-        st.in_base = st.lines.iter().any(|&l| lines[l as usize].in_base);
+        st.navigo =
+            (!any_zone || !train_only || station_zone[i]) && !is_forced_out_of_navigo(&st.name);
     }
 
     // 7. Motifs (pour les tracés) et paquets horaires.
@@ -330,32 +315,24 @@ pub fn build(g: &Gtfs, window: Window) -> Model {
         }
     }
 
-    let make = |pkg: Package, stats: &mut Stats| -> TimetableData {
-        let keep = |line: u32| pkg == Package::Full || lines[line as usize].in_base;
-        let sel: Vec<&TripTimes> = trips.iter().filter(|t| keep(t.line)).collect();
-        let input: Vec<RawTrip> = sel
-            .iter()
-            .map(|t| RawTrip {
-                line: t.line,
-                calendar: t.calendar,
-                stops: &t.stops,
-                arr: &t.arr,
-                dep: &t.dep,
-            })
-            .collect();
-        let line_mode = lines.iter().map(|l| l.mode as u32).collect();
-        assemble(g, &input, &stop_station, line_mode, window, stats)
-    };
-    // Les statistiques décrivent le paquet complet.
-    let base = make(Package::Base, &mut Stats::default());
-    let full = make(Package::Full, &mut stats);
+    let input: Vec<RawTrip> = trips
+        .iter()
+        .map(|t| RawTrip {
+            line: t.line,
+            calendar: t.calendar,
+            stops: &t.stops,
+            arr: &t.arr,
+            dep: &t.dep,
+        })
+        .collect();
+    let line_mode = lines.iter().map(|l| l.mode as u32).collect();
+    let timetable = assemble(g, &input, &stop_station, line_mode, window, &mut stats);
 
     Model {
         lines,
         stations,
         patterns,
-        base,
-        full,
+        timetable,
         stats,
     }
 }

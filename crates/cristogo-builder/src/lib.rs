@@ -63,20 +63,16 @@ pub fn run(opts: &Options) -> Result<build::Model> {
 
     let net = opts.out.join("network.sqlite");
     network::write(&net, &g, &model, &meta)?;
-    let base = opts.out.join("timetable-base.bin");
-    let full = opts.out.join("timetable-full.bin");
-    std::fs::write(&base, model.base.to_bytes())?;
-    std::fs::write(&full, model.full.to_bytes())?;
+    let tt = opts.out.join("timetable.bin");
+    std::fs::write(&tt, model.timetable.to_bytes())?;
 
-    // Vérifie que les paquets se relisent.
-    for p in [&base, &full] {
-        let bytes = cristogo_raptor::format::AlignedBytes::new(&std::fs::read(p)?);
-        cristogo_raptor::Timetable::from_bytes(bytes.as_bytes())
-            .with_context(|| format!("relecture de {}", p.display()))?;
-    }
+    // Vérifie que le paquet se relit.
+    let bytes = cristogo_raptor::format::AlignedBytes::new(&std::fs::read(&tt)?);
+    cristogo_raptor::Timetable::from_bytes(bytes.as_bytes())
+        .with_context(|| format!("relecture de {}", tt.display()))?;
 
     let mut files = Vec::new();
-    for p in [&net, &base, &full] {
+    for p in [&net, &tt] {
         files.push(compress(p, opts.zstd_level)?);
     }
     let manifest = serde_json::json!({

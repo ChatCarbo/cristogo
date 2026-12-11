@@ -22,10 +22,8 @@ jobs:
         run: cargo run --release -p cristogo-builder -- --gtfs IDFM-gtfs.zip --out out --days ${{ inputs.days }}
       - name: Mesurer le calcul d'itinéraire
         run: |
-          for f in base full; do
-            echo >> out/rapport.md
-            cargo run --release -p cristogo-raptor --example mesure -- out/timetable-$f.bin 1000 >> out/rapport.md
-          done
+          echo >> out/rapport.md
+          cargo run --release -p cristogo-raptor --example mesure -- out/timetable.bin 1000 >> out/rapport.md
       - name: Rapport
         run: cat out/rapport.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

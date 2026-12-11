@@ -19,7 +19,7 @@ CREATE TABLE lines (
     color INTEGER NOT NULL,           -- 0xRRGGBB
     text_color INTEGER NOT NULL,
     sort_order INTEGER NOT NULL,
-    in_base INTEGER NOT NULL          -- 1 = paquet de base, 0 = paquet des autres bus
+    replacement INTEGER NOT NULL      -- 1 = bus de remplacement d'un RER ou Transilien
 );
 
 CREATE TABLE stations (
@@ -28,8 +28,7 @@ CREATE TABLE stations (
     name TEXT NOT NULL,
     lat REAL NOT NULL,
     lon REAL NOT NULL,
-    navigo INTEGER NOT NULL DEFAULT 1, -- 0 = hors forfait Navigo
-    in_base INTEGER NOT NULL
+    navigo INTEGER NOT NULL DEFAULT 1 -- 0 = hors forfait Navigo
 );
 
 CREATE VIRTUAL TABLE stations_fts USING fts5(
@@ -78,15 +77,13 @@ pub fn write(path: &Path, g: &Gtfs, m: &Model, meta: &[(&str, String)]) -> Resul
                 l.color,
                 l.text_color,
                 so,
-                l.in_base
+                l.replacement
             ])?;
         }
-        let mut st = tx.prepare("INSERT INTO stations VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")?;
+        let mut st = tx.prepare("INSERT INTO stations VALUES (?1, ?2, ?3, ?4, ?5, ?6)")?;
         let mut sl = tx.prepare("INSERT INTO station_lines VALUES (?1, ?2)")?;
         for (i, s) in m.stations.iter().enumerate() {
-            st.execute(params![
-                i as i64, s.stop_id, s.name, s.lat, s.lon, s.navigo, s.in_base
-            ])?;
+            st.execute(params![i as i64, s.stop_id, s.name, s.lat, s.lon, s.navigo])?;
             for &l in &s.lines {
                 sl.execute(params![i as i64, l])?;
             }

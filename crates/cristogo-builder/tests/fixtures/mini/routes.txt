@@ -5,3 +5,4 @@ TRP,SNCF,P,Transilien P,2,F5A2BD,000000,30
 B38,RATP,38,Porte d'Orléans - Gare du Nord,3,00A88F,FFFFFF,
 B9999,RATP,9999,Versailles - Vélizy,3,7FB0E0,000000,
 BATEAU,RATP,V1,Navette fluviale,4,0000FF,FFFFFF,
+BUSA,RATP,A,Bus de remplacement RER A,3,E3051C,FFFFFF,

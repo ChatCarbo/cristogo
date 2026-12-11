@@ -1,0 +1,3 @@
+agency_id,agency_name,agency_url,agency_timezone
+RATP,RATP,https://www.ratp.fr,Europe/Paris
+SNCF,SNCF,https://www.sncf.com,Europe/Paris

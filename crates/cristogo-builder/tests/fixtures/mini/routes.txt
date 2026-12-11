@@ -1,0 +1,7 @@
+route_id,agency_id,route_short_name,route_long_name,route_type,route_color,route_text_color,route_sort_order
+M1,RATP,1,Château de Vincennes - La Défense,1,FFCD00,000000,1
+RERA,RATP,A,RER A,2,E3051C,FFFFFF,20
+TRP,SNCF,P,Transilien P,2,F5A2BD,000000,30
+B38,RATP,38,Porte d'Orléans - Gare du Nord,3,00A88F,FFFFFF,
+B9999,RATP,9999,Versailles - Vélizy,3,7FB0E0,000000,
+BATEAU,RATP,V1,Navette fluviale,4,0000FF,FFFFFF,

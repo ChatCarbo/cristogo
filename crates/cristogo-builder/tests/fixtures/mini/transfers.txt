@@ -1,0 +1,5 @@
+from_stop_id,to_stop_id,transfer_type,min_transfer_time
+CHAT_M1,CHAT_RA,2,300
+CHAT_RA,CHAT_M1,2,300
+NATION_M1,NATION_RA,2,
+GDE,B_GDN,3,

@@ -1,0 +1,23 @@
+[package]
+name = "cristogo-builder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow = "1.0.105"
+chrono = "0.4.46"
+clap = { version = "4.6.10", features = ["derive"] }
+cristogo-raptor = { version = "0.1.0", path = "../cristogo-raptor" }
+csv = "1.4.0"
+hex = "0.4.3"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+zip = "9.9.0"
+zstd = "0.14.5"
+
+[dev-dependencies]
+tempfile = "3.27.0"

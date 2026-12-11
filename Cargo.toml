@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = ["crates/cristogo-raptor", "crates/cristogo-builder"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/ChatCarbo/CristoGo"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+
+# Profil des bibliothèques Android : taille minimale (voir spec, budget APK)
+[profile.release-android]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

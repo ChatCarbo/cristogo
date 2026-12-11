@@ -1,0 +1,4 @@
+service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date
+SEM,1,1,1,1,1,0,0,20261201,20270131
+WE,0,0,0,0,0,1,1,20261201,20270131
+OLD,1,1,1,1,1,1,1,20250101,20250131

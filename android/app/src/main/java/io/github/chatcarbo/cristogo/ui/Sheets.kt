@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -363,7 +365,7 @@ fun ColumnScope.SettingsSheet(s: PlannerState, vm: PlannerViewModel) {
                     Text(cand.line.longName, fontSize = 14.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }
                 is AvoidCandidate.Station -> OptionRow(onClick = { vm.toggleStation(cand.station.idx); vm.searchAvoid("") }) {
-                    Icon(androidx.compose.material.icons.Icons.Filled.LocationOn, null, tint = Muted)
+                    Icon(Icons.Filled.LocationOn, null, tint = Muted)
                     Spacer(Modifier.width(10.dp))
                     Text(cand.station.name, fontSize = 14.sp, color = Ink)
                 }

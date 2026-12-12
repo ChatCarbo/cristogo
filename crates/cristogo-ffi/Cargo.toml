@@ -1,0 +1,22 @@
+[package]
+name = "cristogo-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+cristogo-core = { version = "0.1.0", path = "../cristogo-core" }
+thiserror = "2.0.21"
+uniffi = { version = "0.33.0", features = ["cli"] }
+zstd = "0.14.5"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dev-dependencies]
+tempfile = "3.27.0"

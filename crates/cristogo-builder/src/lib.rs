@@ -69,6 +69,7 @@ pub fn run(opts: &Options) -> Result<build::Model> {
     // Vérifie que le paquet se relit.
     let bytes = cristogo_raptor::format::AlignedBytes::new(&std::fs::read(&tt)?);
     cristogo_raptor::Timetable::from_bytes(bytes.as_bytes())
+        .and_then(|t| t.validate_indices())
         .with_context(|| format!("relecture de {}", tt.display()))?;
 
     let mut files = Vec::new();

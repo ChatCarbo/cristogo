@@ -1,0 +1,55 @@
+name: Android
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: 30.0.16248370
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-ndk --locked
+      - name: NDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
+      - name: Paquets de données (GTFS IDFM)
+        run: |
+          curl -fsSL --retry 3 -o IDFM-gtfs.zip https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip
+          cargo run --release -p cristogo-builder -- --gtfs IDFM-gtfs.zip --out out
+      - name: Clé de signature (tags uniquement)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/cristogo-release.jks
+      - name: Build
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          cd android
+          task=assembleDebug
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then task=assembleRelease; fi
+          set +e
+          ./gradlew --no-daemon "$task" 2>&1 | tee ../build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # Résumé des erreurs en annotation, lisible sans ouvrir les journaux.
+            msg=$( (grep -E "^e: |error:" ../build.log | head -40; grep -A15 "What went wrong" ../build.log | head -50) | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Échec de la compilation Android::$msg"
+          fi
+          exit $status
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: android/app/build/outputs/apk/**/*.apk
+      - name: Publier la release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with: { files: android/app/build/outputs/apk/release/*.apk }

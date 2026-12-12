@@ -7,7 +7,7 @@ Navigo (Île-de-France, zones 1 à 5, Transilien compris). Itinéraires calculé
 ligne ou composés à la main, avec des lignes, modes et gares à éviter. Aucune
 statistique, aucune collecte, aucun service Google.
 
-> Projet en cours de développement : étape 2 (calcul d'itinéraire RAPTOR).
+> Projet en cours de développement : étape 3 (première version de l'app Android).
 
 ## Organisation
 
@@ -16,11 +16,13 @@ Cargo.toml                 workspace Rust
 crates/
   cristogo-raptor/         format du paquet horaires et algorithme RAPTOR, sans I/O
   cristogo-builder/        CLI : GTFS IDFM -> paquets de données
-.github/workflows/         tests Rust, construction des données
+  cristogo-core/           réseau (SQLite), recherche de gares, itinéraires
+  cristogo-ffi/            façade UniFFI appelée par l'app (Kotlin)
+android/                   app Kotlin/Jetpack Compose + MapLibre Native
+.github/workflows/         tests Rust, APK Android, construction des données
 ```
 
-À venir : `cristogo-core`, `cristogo-realtime`, `cristogo-ffi` (UniFFI), `android/`
-(Kotlin/Compose + MapLibre Native) et `relay/` (Worker Cloudflare).
+À venir : `cristogo-realtime` (temps réel PRIM) et `relay/` (Worker Cloudflare).
 
 ## Construire les paquets de données
 
@@ -58,6 +60,28 @@ cargo run --release -p cristogo-raptor --example mesure -- out/timetable.bin
 # mesures criterion sur un réseau synthétique
 cargo bench -p cristogo-raptor
 ```
+
+## App Android
+
+Outils à installer une fois : Rust, les cibles Android
+(`rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`),
+`cargo install cargo-ndk`, un JDK 17 et le SDK Android avec le NDK r30
+(Android Studio > Settings > Android SDK > SDK Tools > « NDK (Side by side) »).
+
+```sh
+# 1. paquets de données (une fois par semaine suffit), écrits dans out/
+cargo run --release -p cristogo-builder -- --gtfs IDFM-gtfs.zip --out out
+# 2. APK de debug : Gradle compile aussi le cœur Rust et génère les liaisons Kotlin
+export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370
+cd android && ./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+```
+
+Pour aller plus vite en développement, mettre `cristogo.abis=arm64-v8a` dans
+`android/gradle.properties`. Android Studio ouvre directement le dossier `android/`.
+
+Sur GitHub, le workflow **Android** produit l'APK de debug à chaque push (onglet
+Actions, artefact `apk`).
 
 ## Tests
 

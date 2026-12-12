@@ -32,3 +32,21 @@ fun lineLabel(l: LineInfo): String {
 }
 
 fun hexColor(c: UInt): String = "#%06X".format(c.toInt() and 0xFFFFFF)
+
+/** Texte d'une pastille de ligne : « 9 », « RER A », « Bus 56 », « P », « T3a », « TER ». */
+fun badgeText(l: LineInfo): String = when (l.mode.toInt()) {
+    1 -> "RER ${l.shortName}"
+    4 -> "Bus ${l.shortName}"
+    6 -> if (l.shortName.isBlank()) "TER" else l.shortName
+    else -> l.shortName
+}
+
+/** « dans 3 min », « 14:32 » au-delà d'une heure. */
+fun formatWait(minutesUntil: Int, depart: UInt): String = when {
+    minutesUntil <= 0 -> "à quai"
+    minutesUntil < 60 -> "$minutesUntil min"
+    else -> formatTime(depart)
+}
+
+fun formatDistance(m: Double): String =
+    if (m < 1000) "${(m / 10).toInt() * 10} m" else "%.1f km".format(m / 1000).replace('.', ',')

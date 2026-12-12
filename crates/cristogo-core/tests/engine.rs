@@ -155,3 +155,59 @@ fn horaires_expires() {
         .unwrap_err();
     assert!(err.to_string().contains("mettez à jour"));
 }
+
+#[test]
+fn prochains_departs_et_composition_manuelle() {
+    let (_d, e) = engine();
+    let day = epoch(2026, 12, 14);
+    let chatelet = station(&e, "Châtelet");
+    let nation = station(&e, "Nation");
+    let deps = e.departures(chatelet, day, 7 * 60 + 59, 60, 2).unwrap();
+    assert!(!deps.is_empty());
+    assert!(deps.windows(2).all(|w| w[0].depart <= w[1].depart));
+    assert!(
+        deps.iter()
+            .all(|d| d.depart >= 7 * 60 + 59 && d.from_station == chatelet)
+    );
+    // Pas plus de 2 départs par ligne et direction.
+    for d in &deps {
+        let n = deps
+            .iter()
+            .filter(|x| (x.line, x.direction) == (d.line, d.direction))
+            .count();
+        assert!(n <= 2);
+    }
+    // Deux RER A vers Nation : l'omnibus de 8h00 et le direct de 8h02.
+    let rers: Vec<_> = deps
+        .iter()
+        .filter(|d| e.network.line(d.line).unwrap().short_name == "A" && d.direction == nation)
+        .collect();
+    assert_eq!(
+        rers.iter().map(|d| d.depart).collect::<Vec<_>>(),
+        [8 * 60, 8 * 60 + 2]
+    );
+    let rer = rers[1];
+    let stops = e.trip_stops(rer).unwrap();
+    let last = stops.iter().find(|s| s.station == nation).unwrap();
+    assert_eq!(last.arrive, 8 * 60 + 7);
+    let leg = e.ride_leg(rer, last.pos).unwrap();
+    assert_eq!(leg.kind, LegKind::Ride);
+    assert_eq!((leg.depart, leg.arrive), (8 * 60 + 2, 8 * 60 + 7));
+    assert_eq!(leg.from_station, Some(chatelet));
+    assert_eq!(leg.to_station, Some(nation));
+    assert_eq!(leg.path.len(), leg.stops as usize + 1);
+    assert!(e.ride_leg(rer, rer.pos).is_err());
+    // Jour hors des horaires : erreur claire.
+    assert!(
+        e.departures(chatelet, epoch(2027, 3, 1), 480, 60, 2)
+            .is_err()
+    );
+}
+
+#[test]
+fn marche_vers_les_gares_voisines() {
+    let (_d, e) = engine();
+    let chatelet = station(&e, "Châtelet");
+    let walks = e.walks_from(chatelet);
+    assert!(walks.iter().all(|&(s, m)| s != chatelet && m > 0));
+}

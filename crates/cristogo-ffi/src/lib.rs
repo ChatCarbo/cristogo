@@ -3,7 +3,7 @@
 //! Les liaisons Kotlin sont générées par `uniffi-bindgen` à partir de la
 //! bibliothèque compilée (voir README, section Android).
 
-use cristogo_core::{Engine, LegKind, Place, PlanOptions};
+use cristogo_core::{Departure, Engine, JourneyLeg, LegKind, Place, PlanOptions};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -127,6 +127,34 @@ pub struct PlanInfo {
     pub legs: Vec<LegInfo>,
 }
 
+/// Départ d'une course depuis une gare. Les champs `route`, `trip`,
+/// `day_offset` et `pos` identifient la course : on les renvoie tels quels à
+/// `trip_stops` et `ride_leg`.
+#[derive(uniffi::Record)]
+pub struct DepartureInfo {
+    pub line: u32,
+    pub route: u32,
+    pub trip: u32,
+    pub day_offset: i8,
+    pub pos: u32,
+    pub from_station: u32,
+    pub direction: u32,
+    pub depart: u32,
+}
+
+#[derive(uniffi::Record)]
+pub struct TripStopInfo {
+    pub station: u32,
+    pub pos: u32,
+    pub arrive: u32,
+}
+
+#[derive(uniffi::Record)]
+pub struct WalkOption {
+    pub station: u32,
+    pub minutes: u32,
+}
+
 /// Décompresse un paquet `.zst` vers `dst`, de façon atomique : écriture dans
 /// `dst.tmp` puis renommage, pour ne jamais laisser un fichier à moitié écrit.
 #[uniffi::export]
@@ -160,6 +188,41 @@ fn station_info(s: &cristogo_core::Station) -> StationInfo {
         lon: s.lon,
         navigo: s.navigo,
         lines: s.lines.clone(),
+    }
+}
+
+fn departure(d: &DepartureInfo) -> Departure {
+    Departure {
+        line: d.line,
+        route: d.route,
+        trip: d.trip,
+        day_offset: d.day_offset,
+        pos: d.pos,
+        from_station: d.from_station,
+        direction: d.direction,
+        depart: d.depart,
+    }
+}
+
+fn leg_info(l: JourneyLeg) -> LegInfo {
+    LegInfo {
+        kind: match l.kind {
+            LegKind::Ride => LegType::Ride,
+            LegKind::Walk => LegType::Walk,
+            LegKind::Transfer => LegType::Transfer,
+        },
+        line: l.line,
+        from_station: l.from_station,
+        to_station: l.to_station,
+        direction: l.direction,
+        depart: l.depart,
+        arrive: l.arrive,
+        stops: l.stops,
+        path: l
+            .path
+            .into_iter()
+            .map(|(lat, lon)| LatLon { lat, lon })
+            .collect(),
     }
 }
 
@@ -273,31 +336,63 @@ impl CristoGo {
                 depart: p.depart,
                 arrive: p.arrive,
                 transfers: p.transfers,
-                legs: p
-                    .legs
-                    .into_iter()
-                    .map(|l| LegInfo {
-                        kind: match l.kind {
-                            LegKind::Ride => LegType::Ride,
-                            LegKind::Walk => LegType::Walk,
-                            LegKind::Transfer => LegType::Transfer,
-                        },
-                        line: l.line,
-                        from_station: l.from_station,
-                        to_station: l.to_station,
-                        direction: l.direction,
-                        depart: l.depart,
-                        arrive: l.arrive,
-                        stops: l.stops,
-                        path: l
-                            .path
-                            .into_iter()
-                            .map(|(lat, lon)| LatLon { lat, lon })
-                            .collect(),
-                    })
-                    .collect(),
+                legs: p.legs.into_iter().map(leg_info).collect(),
             })
             .collect())
+    }
+
+    /// Prochains départs d'une gare dans les `horizon` minutes suivantes.
+    pub fn departures(
+        &self,
+        station: u32,
+        epoch_day: u32,
+        minutes: u32,
+        horizon: u32,
+        per_direction: u32,
+    ) -> Result<Vec<DepartureInfo>, CristoError> {
+        Ok(self
+            .engine
+            .departures(station, epoch_day, minutes, horizon, per_direction as usize)?
+            .into_iter()
+            .map(|d| DepartureInfo {
+                line: d.line,
+                route: d.route,
+                trip: d.trip,
+                day_offset: d.day_offset,
+                pos: d.pos,
+                from_station: d.from_station,
+                direction: d.direction,
+                depart: d.depart,
+            })
+            .collect())
+    }
+
+    /// Arrêts suivants de la course d'un départ.
+    pub fn trip_stops(&self, dep: DepartureInfo) -> Result<Vec<TripStopInfo>, CristoError> {
+        Ok(self
+            .engine
+            .trip_stops(&departure(&dep))?
+            .into_iter()
+            .map(|s| TripStopInfo {
+                station: s.station,
+                pos: s.pos,
+                arrive: s.arrive,
+            })
+            .collect())
+    }
+
+    /// Étape en véhicule, de la gare du départ jusqu'à la position `to_pos`.
+    pub fn ride_leg(&self, dep: DepartureInfo, to_pos: u32) -> Result<LegInfo, CristoError> {
+        Ok(leg_info(self.engine.ride_leg(&departure(&dep), to_pos)?))
+    }
+
+    /// Étape à pied entre deux gares (durée de la correspondance du paquet horaires).
+    pub fn walks_from(&self, station: u32) -> Vec<WalkOption> {
+        self.engine
+            .walks_from(station)
+            .into_iter()
+            .map(|(station, minutes)| WalkOption { station, minutes })
+            .collect()
     }
 }
 

@@ -6,7 +6,9 @@
 mod engine;
 mod network;
 
-pub use engine::{Engine, JourneyLeg, JourneyPlan, LegKind, Place, PlanOptions};
+pub use engine::{
+    Departure, Engine, JourneyLeg, JourneyPlan, LegKind, Place, PlanOptions, TripStop,
+};
 pub use network::{Line, Network, Station};
 
 #[derive(Debug, thiserror::Error)]

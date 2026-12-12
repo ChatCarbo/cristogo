@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import io.github.chatcarbo.cristogo.GeoPoint
 import io.github.chatcarbo.cristogo.core.LegType
 import io.github.chatcarbo.cristogo.core.LineInfo
 import io.github.chatcarbo.cristogo.core.PlanInfo
@@ -25,6 +26,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -36,9 +38,17 @@ import org.maplibre.geojson.Point
 /** Fond de carte gratuit et sans clé. */
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 private const val SOURCE = "trajet"
+private const val ME = "moi"
 
 @Composable
-fun MapPane(plan: PlanInfo?, lines: Map<UInt, LineInfo>, modifier: Modifier = Modifier) {
+fun MapPane(
+    plan: PlanInfo?,
+    lines: Map<UInt, LineInfo>,
+    location: GeoPoint?,
+    /** Hauteur (px) cachée par le panneau du bas, pour centrer le trajet au-dessus. */
+    bottomPaddingPx: Int,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember {
@@ -69,6 +79,7 @@ fun MapPane(plan: PlanInfo?, lines: Map<UInt, LineInfo>, modifier: Modifier = Mo
             m.cameraPosition = CameraPosition.Builder().target(LatLng(48.8566, 2.3522)).zoom(10.5).build()
             m.setStyle(Style.Builder().fromUri(STYLE_URL)) { style ->
                 style.addSource(GeoJsonSource(SOURCE))
+                style.addSource(GeoJsonSource(ME))
                 style.addLayer(
                     LineLayer("trajet-ligne", SOURCE).withProperties(
                         PropertyFactory.lineColor(Expression.get("couleur")),
@@ -77,12 +88,37 @@ fun MapPane(plan: PlanInfo?, lines: Map<UInt, LineInfo>, modifier: Modifier = Mo
                         PropertyFactory.lineJoin("round"),
                     ),
                 )
+                style.addLayer(
+                    CircleLayer("moi-halo", ME).withProperties(
+                        PropertyFactory.circleRadius(16f),
+                        PropertyFactory.circleColor("#13897E"),
+                        PropertyFactory.circleOpacity(0.18f),
+                    ),
+                )
+                style.addLayer(
+                    CircleLayer("moi-point", ME).withProperties(
+                        PropertyFactory.circleRadius(6f),
+                        PropertyFactory.circleColor("#13897E"),
+                        PropertyFactory.circleStrokeColor("#FFFFFF"),
+                        PropertyFactory.circleStrokeWidth(3f),
+                    ),
+                )
                 map = m
             }
         }
     }
 
-    LaunchedEffect(map, plan) {
+    LaunchedEffect(map, location) {
+        val m = map ?: return@LaunchedEffect
+        val style = m.style ?: return@LaunchedEffect
+        val features = listOfNotNull(location?.let { Feature.fromGeometry(Point.fromLngLat(it.lon, it.lat)) })
+        style.getSourceAs<GeoJsonSource>(ME)?.setGeoJson(FeatureCollection.fromFeatures(features))
+        if (location != null && plan == null) {
+            m.easeCamera(CameraUpdateFactory.newLatLngZoom(LatLng(location.lat, location.lon), 15.0))
+        }
+    }
+
+    LaunchedEffect(map, plan, bottomPaddingPx) {
         val m = map ?: return@LaunchedEffect
         val style = m.style ?: return@LaunchedEffect
         val features = plan?.legs.orEmpty().filter { it.path.size >= 2 }.map { leg ->
@@ -96,7 +132,7 @@ fun MapPane(plan: PlanInfo?, lines: Map<UInt, LineInfo>, modifier: Modifier = Mo
         val points = plan?.legs.orEmpty().flatMap { it.path }
         if (points.size >= 2) {
             val bounds = LatLngBounds.Builder().apply { points.forEach { include(LatLng(it.lat, it.lon)) } }.build()
-            m.easeCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80))
+            m.easeCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80, 160, 80, bottomPaddingPx + 40))
         }
     }
 
